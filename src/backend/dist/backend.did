@@ -1,6 +1,7 @@
 type Timestamp = int;
 type SpectacleRecord = 
  record {
+   comment: opt text;
    createdAt: Timestamp;
    date: text;
    id: RecordId;
@@ -13,6 +14,7 @@ type SpectacleRecord =
  };
 type RecordInput = 
  record {
+   comment: opt text;
    date: text;
    leftEye: text;
    name: text;

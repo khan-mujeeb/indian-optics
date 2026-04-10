@@ -100,6 +100,7 @@ export interface RecordInput {
     spectacleType: string;
     date: string;
     name: string;
+    comment?: string;
     phone: string;
     price: number;
     rightEye: string;
@@ -111,6 +112,7 @@ export interface SpectacleRecord {
     date: string;
     name: string;
     createdAt: Timestamp;
+    comment?: string;
     phone: string;
     price: number;
     rightEye: string;
@@ -125,20 +127,20 @@ export interface backendInterface {
     submitContact(input: ContactInput): Promise<RecordId>;
     updateRecord(id: RecordId, input: RecordInput): Promise<boolean>;
 }
-import type { SpectacleRecord as _SpectacleRecord } from "./declarations/backend.did.d.ts";
+import type { RecordId as _RecordId, RecordInput as _RecordInput, SpectacleRecord as _SpectacleRecord, Timestamp as _Timestamp } from "./declarations/backend.did.d.ts";
 export class Backend implements backendInterface {
     constructor(private actor: ActorSubclass<_SERVICE>, private _uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, private _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, private processError?: (error: unknown) => never){}
     async addRecord(arg0: RecordInput): Promise<RecordId> {
         if (this.processError) {
             try {
-                const result = await this.actor.addRecord(arg0);
+                const result = await this.actor.addRecord(to_candid_RecordInput_n1(this._uploadFile, this._downloadFile, arg0));
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.addRecord(arg0);
+            const result = await this.actor.addRecord(to_candid_RecordInput_n1(this._uploadFile, this._downloadFile, arg0));
             return result;
         }
     }
@@ -160,42 +162,42 @@ export class Backend implements backendInterface {
         if (this.processError) {
             try {
                 const result = await this.actor.getRecord(arg0);
-                return from_candid_opt_n1(this._uploadFile, this._downloadFile, result);
+                return from_candid_opt_n3(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getRecord(arg0);
-            return from_candid_opt_n1(this._uploadFile, this._downloadFile, result);
+            return from_candid_opt_n3(this._uploadFile, this._downloadFile, result);
         }
     }
     async getRecords(): Promise<Array<SpectacleRecord>> {
         if (this.processError) {
             try {
                 const result = await this.actor.getRecords();
-                return result;
+                return from_candid_vec_n7(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.getRecords();
-            return result;
+            return from_candid_vec_n7(this._uploadFile, this._downloadFile, result);
         }
     }
     async searchRecords(arg0: string): Promise<Array<SpectacleRecord>> {
         if (this.processError) {
             try {
                 const result = await this.actor.searchRecords(arg0);
-                return result;
+                return from_candid_vec_n7(this._uploadFile, this._downloadFile, result);
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
             const result = await this.actor.searchRecords(arg0);
-            return result;
+            return from_candid_vec_n7(this._uploadFile, this._downloadFile, result);
         }
     }
     async submitContact(arg0: ContactInput): Promise<RecordId> {
@@ -215,20 +217,98 @@ export class Backend implements backendInterface {
     async updateRecord(arg0: RecordId, arg1: RecordInput): Promise<boolean> {
         if (this.processError) {
             try {
-                const result = await this.actor.updateRecord(arg0, arg1);
+                const result = await this.actor.updateRecord(arg0, to_candid_RecordInput_n1(this._uploadFile, this._downloadFile, arg1));
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.updateRecord(arg0, arg1);
+            const result = await this.actor.updateRecord(arg0, to_candid_RecordInput_n1(this._uploadFile, this._downloadFile, arg1));
             return result;
         }
     }
 }
-function from_candid_opt_n1(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_SpectacleRecord]): SpectacleRecord | null {
+function from_candid_SpectacleRecord_n4(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: _SpectacleRecord): SpectacleRecord {
+    return from_candid_record_n5(_uploadFile, _downloadFile, value);
+}
+function from_candid_opt_n3(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [_SpectacleRecord]): SpectacleRecord | null {
+    return value.length === 0 ? null : from_candid_SpectacleRecord_n4(_uploadFile, _downloadFile, value[0]);
+}
+function from_candid_opt_n6(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: [] | [string]): string | null {
     return value.length === 0 ? null : value[0];
+}
+function from_candid_record_n5(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+    id: _RecordId;
+    spectacleType: string;
+    date: string;
+    name: string;
+    createdAt: _Timestamp;
+    comment: [] | [string];
+    phone: string;
+    price: number;
+    rightEye: string;
+    leftEye: string;
+}): {
+    id: RecordId;
+    spectacleType: string;
+    date: string;
+    name: string;
+    createdAt: Timestamp;
+    comment?: string;
+    phone: string;
+    price: number;
+    rightEye: string;
+    leftEye: string;
+} {
+    return {
+        id: value.id,
+        spectacleType: value.spectacleType,
+        date: value.date,
+        name: value.name,
+        createdAt: value.createdAt,
+        comment: record_opt_to_undefined(from_candid_opt_n6(_uploadFile, _downloadFile, value.comment)),
+        phone: value.phone,
+        price: value.price,
+        rightEye: value.rightEye,
+        leftEye: value.leftEye
+    };
+}
+function from_candid_vec_n7(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: Array<_SpectacleRecord>): Array<SpectacleRecord> {
+    return value.map((x)=>from_candid_SpectacleRecord_n4(_uploadFile, _downloadFile, x));
+}
+function to_candid_RecordInput_n1(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: RecordInput): _RecordInput {
+    return to_candid_record_n2(_uploadFile, _downloadFile, value);
+}
+function to_candid_record_n2(_uploadFile: (file: ExternalBlob) => Promise<Uint8Array>, _downloadFile: (file: Uint8Array) => Promise<ExternalBlob>, value: {
+    spectacleType: string;
+    date: string;
+    name: string;
+    comment?: string;
+    phone: string;
+    price: number;
+    rightEye: string;
+    leftEye: string;
+}): {
+    spectacleType: string;
+    date: string;
+    name: string;
+    comment: [] | [string];
+    phone: string;
+    price: number;
+    rightEye: string;
+    leftEye: string;
+} {
+    return {
+        spectacleType: value.spectacleType,
+        date: value.date,
+        name: value.name,
+        comment: value.comment ? candid_some(value.comment) : candid_none(),
+        phone: value.phone,
+        price: value.price,
+        rightEye: value.rightEye,
+        leftEye: value.leftEye
+    };
 }
 export interface CreateActorOptions {
     agent?: Agent;

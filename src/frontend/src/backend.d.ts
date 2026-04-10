@@ -18,6 +18,7 @@ export interface RecordInput {
     spectacleType: string;
     date: string;
     name: string;
+    comment?: string;
     phone: string;
     price: number;
     rightEye: string;
@@ -29,6 +30,7 @@ export interface SpectacleRecord {
     date: string;
     name: string;
     createdAt: Timestamp;
+    comment?: string;
     phone: string;
     price: number;
     rightEye: string;

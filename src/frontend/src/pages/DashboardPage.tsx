@@ -16,6 +16,7 @@ import type { RecordInput, SpectacleRecord } from "@/types";
 import {
   ArrowUpDown,
   CalendarDays,
+  ChevronDown,
   Eye,
   IndianRupee,
   LogOut,
@@ -27,6 +28,34 @@ import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 type SortKey = "date" | "name";
+
+// ── Helpers ─────────────────────────────────────────────────────────────────
+
+function formatINR(amount: number) {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+/** Returns label like "January 2026" for a given month offset (0 = current month) */
+function monthLabel(offset: number) {
+  const d = new Date();
+  d.setDate(1);
+  d.setMonth(d.getMonth() - offset);
+  return d.toLocaleString("en-IN", { month: "long", year: "numeric" });
+}
+
+/** Returns { month: 0-11, year } for a given offset */
+function monthYear(offset: number) {
+  const d = new Date();
+  d.setDate(1);
+  d.setMonth(d.getMonth() - offset);
+  return { month: d.getMonth(), year: d.getFullYear() };
+}
+
+// ── StatCard ─────────────────────────────────────────────────────────────────
 
 function StatCard({
   icon,
@@ -59,13 +88,40 @@ function StatCard({
   );
 }
 
-function formatINR(amount: number) {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(amount);
+// ── MonthFilter ──────────────────────────────────────────────────────────────
+
+interface MonthFilterProps {
+  value: number | null; // null = "All Records"; 0 = current month; 1 = last month; etc.
+  onChange: (v: number | null) => void;
 }
+
+const MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => i);
+
+function MonthFilter({ value, onChange }: MonthFilterProps) {
+  return (
+    <div className="relative w-full md:w-auto" data-ocid="month-filter">
+      <select
+        value={value === null ? "all" : String(value)}
+        onChange={(e) => {
+          const v = e.target.value;
+          onChange(v === "all" ? null : Number(v));
+        }}
+        className="w-full md:w-auto appearance-none bg-card border border-input rounded-md pl-3 pr-8 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer"
+        aria-label="Filter by month"
+      >
+        <option value="all">All Records</option>
+        {MONTH_OPTIONS.map((offset) => (
+          <option key={offset} value={String(offset)}>
+            {monthLabel(offset)}
+          </option>
+        ))}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+    </div>
+  );
+}
+
+// ── DashboardPage ────────────────────────────────────────────────────────────
 
 export function DashboardPage() {
   const { logout, principal } = useAuth();
@@ -82,34 +138,50 @@ export function DashboardPage() {
     null,
   );
   const [isSearching, setIsSearching] = useState(false);
+  const [monthFilter, setMonthFilter] = useState<number | null>(null); // null = all
 
   // ── Stats ──────────────────────────────────────────────────────────────────
   const stats = useMemo(() => {
-    const now = new Date();
+    const totalRevenue = allRecords.reduce((sum, r) => sum + (r.price ?? 0), 0);
+
+    // "This Month" card reflects the selected filter, or current month if "All Records"
+    const refMonth =
+      monthFilter !== null ? monthYear(monthFilter) : monthYear(0);
     const thisMonth = allRecords.filter((r) => {
       const d = new Date(r.date);
       return (
-        d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
+        d.getMonth() === refMonth.month && d.getFullYear() === refMonth.year
       );
     });
-    const totalRevenue = allRecords.reduce((sum, r) => sum + (r.price ?? 0), 0);
+
     return {
       total: allRecords.length,
       thisMonth: thisMonth.length,
       totalRevenue,
     };
-  }, [allRecords]);
+  }, [allRecords, monthFilter]);
 
-  // ── Displayed records (search result or all, then sorted) ──────────────────
+  // ── Displayed records ─────────────────────────────────────────────────────
   const displayedRecords = useMemo(() => {
     const base = searchResults !== null ? searchResults : allRecords;
-    return [...base].sort((a, b) => {
+
+    // Apply month filter (skip if "All Records")
+    const filtered =
+      monthFilter !== null
+        ? base.filter((r) => {
+            const d = new Date(r.date);
+            const { month, year } = monthYear(monthFilter);
+            return d.getMonth() === month && d.getFullYear() === year;
+          })
+        : base;
+
+    return [...filtered].sort((a, b) => {
       if (sortKey === "date") {
         return new Date(b.date).getTime() - new Date(a.date).getTime();
       }
       return a.name.localeCompare(b.name);
     });
-  }, [allRecords, searchResults, sortKey]);
+  }, [allRecords, searchResults, sortKey, monthFilter]);
 
   // ── Handlers ───────────────────────────────────────────────────────────────
   const handleSearch = useCallback(
@@ -177,18 +249,25 @@ export function DashboardPage() {
 
   const isFormLoading = addRecord.isPending || updateRecord.isPending;
 
+  const thisMonthLabel =
+    monthFilter !== null ? monthLabel(monthFilter) : monthLabel(0);
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <header className="bg-card border-b border-border shadow-subtle sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg gradient-primary flex items-center justify-center shrink-0">
-              <Eye className="w-5 h-5 text-primary-foreground" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg gradient-primary flex items-center justify-center shrink-0">
+              <Eye className="w-4 h-4 sm:w-5 sm:h-5 text-primary-foreground" />
             </div>
             <div className="min-w-0">
-              <h1 className="font-display font-bold text-foreground text-base sm:text-lg leading-tight truncate">
-                Indian Optics — Dashboard
+              <h1 className="font-display font-bold text-foreground text-sm sm:text-lg leading-tight truncate">
+                Indian Optics
+                <span className="hidden sm:inline text-muted-foreground font-normal">
+                  {" "}
+                  — Dashboard
+                </span>
               </h1>
               {principal && (
                 <p className="text-xs text-muted-foreground truncate hidden sm:block">
@@ -202,20 +281,20 @@ export function DashboardPage() {
             variant="outline"
             size="sm"
             onClick={logout}
-            className="gap-2 shrink-0"
+            className="gap-1.5 shrink-0 text-xs sm:text-sm"
             data-ocid="logout-btn"
           >
-            <LogOut className="w-4 h-4" />
-            <span className="hidden sm:inline">Logout</span>
+            <LogOut className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <span>Logout</span>
           </Button>
         </div>
       </header>
 
       {/* ── Main Content ────────────────────────────────────────────────── */}
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-8 space-y-8">
+      <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8">
         {/* Stats */}
         <section
-          className="grid grid-cols-1 sm:grid-cols-3 gap-4"
+          className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4"
           data-ocid="stats-row"
         >
           <StatCard
@@ -226,12 +305,9 @@ export function DashboardPage() {
           />
           <StatCard
             icon={<CalendarDays className="w-5 h-5 text-primary" />}
-            label="This Month"
+            label={monthFilter !== null ? "Selected Month" : "This Month"}
             value={stats.thisMonth}
-            sub={new Date().toLocaleString("en-IN", {
-              month: "long",
-              year: "numeric",
-            })}
+            sub={thisMonthLabel}
           />
           <StatCard
             icon={<IndianRupee className="w-5 h-5 text-primary" />}
@@ -243,63 +319,92 @@ export function DashboardPage() {
 
         <Separator />
 
-        {/* Toolbar */}
-        <section className="flex flex-col sm:flex-row items-start sm:items-center gap-3 justify-between">
-          <div className="flex items-center gap-3 flex-wrap">
-            <SearchBar
-              onSearch={handleSearch}
-              placeholder="Search by name or phone…"
-            />
-            {isSearching && (
-              <span className="text-xs text-muted-foreground animate-pulse">
-                Searching…
-              </span>
-            )}
-            {searchResults !== null && !isSearching && (
-              <span className="text-xs text-muted-foreground">
-                {searchResults.length} result
-                {searchResults.length !== 1 ? "s" : ""} found
-              </span>
-            )}
+        {/* Toolbar: search + sort + add */}
+        <section className="flex flex-col gap-3" data-ocid="toolbar">
+          {/* Row 1: search + sort */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div className="flex-1 min-w-0">
+              <SearchBar
+                onSearch={handleSearch}
+                placeholder="Search by name or phone…"
+              />
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {isSearching && (
+                <span className="text-xs text-muted-foreground animate-pulse">
+                  Searching…
+                </span>
+              )}
+              {searchResults !== null && !isSearching && (
+                <span className="text-xs text-muted-foreground whitespace-nowrap">
+                  {searchResults.length} result
+                  {searchResults.length !== 1 ? "s" : ""}
+                </span>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  setSortKey((k) => (k === "date" ? "name" : "date"))
+                }
+                className="gap-2 whitespace-nowrap"
+                data-ocid="sort-toggle"
+              >
+                {sortKey === "date" ? (
+                  <>
+                    <ArrowUpDown className="w-3.5 h-3.5" />
+                    <span>By Date</span>
+                  </>
+                ) : (
+                  <>
+                    <SortAsc className="w-3.5 h-3.5" />
+                    <span>By Name</span>
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                setSortKey((k) => (k === "date" ? "name" : "date"))
-              }
-              className="gap-2"
-              data-ocid="sort-toggle"
-            >
-              {sortKey === "date" ? (
-                <>
-                  <ArrowUpDown className="w-3.5 h-3.5" />
-                  <span>By Date</span>
-                </>
-              ) : (
-                <>
-                  <SortAsc className="w-3.5 h-3.5" />
-                  <span>By Name</span>
-                </>
-              )}
-            </Button>
-
+          {/* Row 2: month filter + add button */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:justify-between">
+            <MonthFilter value={monthFilter} onChange={setMonthFilter} />
             <Button
               type="button"
               onClick={openAdd}
-              className="gap-2"
+              className="gap-2 w-full sm:w-auto"
               data-ocid="add-record-btn"
             >
               <Plus className="w-4 h-4" />
               Add Record
             </Button>
           </div>
+
+          {/* Active filter indicator */}
+          {monthFilter !== null && (
+            <p className="text-xs text-muted-foreground">
+              Showing{" "}
+              <span className="font-medium text-foreground">
+                {displayedRecords.length}
+              </span>{" "}
+              record{displayedRecords.length !== 1 ? "s" : ""} for{" "}
+              <span className="font-medium text-foreground">
+                {monthLabel(monthFilter)}
+              </span>
+              .{" "}
+              <button
+                type="button"
+                onClick={() => setMonthFilter(null)}
+                className="underline text-primary hover:text-primary/80 transition-colors"
+                data-ocid="clear-month-filter"
+              >
+                Clear filter
+              </button>
+            </p>
+          )}
         </section>
 
-        {/* Table */}
+        {/* Records */}
         <section>
           <RecordTable
             records={displayedRecords}

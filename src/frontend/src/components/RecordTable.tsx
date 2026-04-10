@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -20,7 +21,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { SpectacleRecord } from "@/types";
-import { AlertCircle, Pencil, Trash2 } from "lucide-react";
+import {
+  AlertCircle,
+  MessageSquare,
+  Pencil,
+  Phone,
+  Trash2,
+} from "lucide-react";
 import { useState } from "react";
 
 interface RecordTableProps {
@@ -57,8 +64,150 @@ function formatPrice(price: number) {
   }).format(price);
 }
 
+// ── Mobile card skeleton ────────────────────────────────────────────────────
+function MobileSkeletonCard() {
+  return (
+    <Card className="border-border">
+      <CardContent className="p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <Skeleton className="h-5 w-32" />
+          <Skeleton className="h-5 w-20 rounded-full" />
+        </div>
+        <Skeleton className="h-4 w-28" />
+        <div className="flex gap-3">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-4 w-24" />
+        </div>
+        <Skeleton className="h-6 w-20" />
+        <div className="flex gap-2 justify-end pt-1">
+          <Skeleton className="h-8 w-16 rounded" />
+          <Skeleton className="h-8 w-16 rounded" />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ── Mobile record card ──────────────────────────────────────────────────────
+function RecordCard({
+  rec,
+  onEdit,
+  onDelete,
+}: {
+  rec: SpectacleRecord;
+  onEdit: (r: SpectacleRecord) => void;
+  onDelete: (id: string) => void;
+}) {
+  return (
+    <Card
+      className="border-border hover:shadow-md transition-shadow"
+      data-ocid={`record-card-${rec.id}`}
+    >
+      <CardContent className="p-4 space-y-3">
+        {/* Header: name + type badge */}
+        <div className="flex items-start justify-between gap-2">
+          <p className="font-display font-semibold text-foreground leading-snug">
+            {rec.name}
+          </p>
+          <Badge
+            variant="outline"
+            className={`shrink-0 text-xs ${TYPE_COLORS[rec.spectacleType] ?? ""}`}
+          >
+            {rec.spectacleType}
+          </Badge>
+        </div>
+
+        {/* Phone + date */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <Phone className="w-3.5 h-3.5" />
+            {rec.phone}
+          </span>
+          <span>{formatDate(rec.date)}</span>
+        </div>
+
+        {/* Eye readings */}
+        {(rec.leftEye || rec.rightEye) && (
+          <div className="flex flex-wrap gap-3 text-xs font-mono bg-muted/40 rounded-md px-3 py-2">
+            {rec.leftEye && (
+              <span>
+                <span className="font-sans font-medium text-muted-foreground mr-1">
+                  OS:
+                </span>
+                {rec.leftEye}
+              </span>
+            )}
+            {rec.rightEye && (
+              <span>
+                <span className="font-sans font-medium text-muted-foreground mr-1">
+                  OD:
+                </span>
+                {rec.rightEye}
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Price */}
+        <p className="font-display font-bold text-lg text-foreground">
+          {formatPrice(rec.price)}
+        </p>
+
+        {/* Comment */}
+        {rec.comment && (
+          <div className="flex items-start gap-2 bg-muted/30 rounded-md px-3 py-2">
+            <MessageSquare className="w-3.5 h-3.5 mt-0.5 shrink-0 text-muted-foreground" />
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              {rec.comment}
+            </p>
+          </div>
+        )}
+
+        {/* Actions */}
+        <div className="flex items-center justify-end gap-2 pt-1 border-t border-border/50">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => onEdit(rec)}
+            className="gap-1.5 h-8 text-muted-foreground hover:text-primary"
+            aria-label="Edit record"
+            data-ocid={`edit-btn-${rec.id}`}
+          >
+            <Pencil className="w-3.5 h-3.5" />
+            Edit
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => onDelete(rec.id)}
+            className="gap-1.5 h-8 text-muted-foreground hover:text-destructive"
+            aria-label="Delete record"
+            data-ocid={`delete-btn-${rec.id}`}
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            Delete
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ── Desktop table skeleton ──────────────────────────────────────────────────
 const SKELETON_ROWS = ["a", "b", "c", "d", "e"] as const;
-const SKELETON_COLS = ["n", "ph", "dt", "le", "re", "ty", "pr", "ac"] as const;
+const SKELETON_COLS = [
+  "n",
+  "ph",
+  "dt",
+  "le",
+  "re",
+  "ty",
+  "pr",
+  "cm",
+  "ac",
+] as const;
 
 function TableSkeleton() {
   return (
@@ -76,31 +225,42 @@ function TableSkeleton() {
   );
 }
 
-function EmptyState() {
+// ── Empty state (shared) ────────────────────────────────────────────────────
+function EmptyState({ colSpan }: { colSpan?: number }) {
+  if (colSpan !== undefined) {
+    return (
+      <TableRow>
+        <TableCell colSpan={colSpan}>
+          <EmptyStateContent />
+        </TableCell>
+      </TableRow>
+    );
+  }
+  return <EmptyStateContent />;
+}
+
+function EmptyStateContent() {
   return (
-    <TableRow>
-      <TableCell colSpan={8}>
-        <div
-          className="flex flex-col items-center justify-center py-16 gap-4"
-          data-ocid="empty-state"
-        >
-          <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center">
-            <AlertCircle className="w-8 h-8 text-muted-foreground" />
-          </div>
-          <div className="text-center">
-            <p className="font-display font-semibold text-foreground">
-              No records yet
-            </p>
-            <p className="text-sm text-muted-foreground mt-1">
-              Add your first customer record to get started.
-            </p>
-          </div>
-        </div>
-      </TableCell>
-    </TableRow>
+    <div
+      className="flex flex-col items-center justify-center py-16 gap-4"
+      data-ocid="empty-state"
+    >
+      <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center">
+        <AlertCircle className="w-8 h-8 text-muted-foreground" />
+      </div>
+      <div className="text-center">
+        <p className="font-display font-semibold text-foreground">
+          No records yet
+        </p>
+        <p className="text-sm text-muted-foreground mt-1">
+          Add your first customer record to get started.
+        </p>
+      </div>
+    </div>
   );
 }
 
+// ── Main component ──────────────────────────────────────────────────────────
 export function RecordTable({
   records,
   isLoading,
@@ -118,8 +278,31 @@ export function RecordTable({
 
   return (
     <>
+      {/* ── Mobile layout (< md) ── */}
+      <div className="md:hidden space-y-3" data-ocid="record-cards">
+        {isLoading ? (
+          <>
+            <MobileSkeletonCard />
+            <MobileSkeletonCard />
+            <MobileSkeletonCard />
+          </>
+        ) : records.length === 0 ? (
+          <EmptyState />
+        ) : (
+          records.map((rec) => (
+            <RecordCard
+              key={rec.id}
+              rec={rec}
+              onEdit={onEdit}
+              onDelete={(id) => setDeleteTarget(id)}
+            />
+          ))
+        )}
+      </div>
+
+      {/* ── Desktop layout (md+) ── */}
       <div
-        className="rounded-lg border border-border overflow-x-auto"
+        className="hidden md:block rounded-lg border border-border overflow-x-auto"
         data-ocid="record-table"
       >
         <Table>
@@ -132,6 +315,7 @@ export function RecordTable({
               <TableHead className="font-semibold">Right Eye</TableHead>
               <TableHead className="font-semibold">Type</TableHead>
               <TableHead className="font-semibold text-right">Price</TableHead>
+              <TableHead className="font-semibold">Comment</TableHead>
               <TableHead className="font-semibold text-center">
                 Actions
               </TableHead>
@@ -141,7 +325,7 @@ export function RecordTable({
             {isLoading ? (
               <TableSkeleton />
             ) : records.length === 0 ? (
-              <EmptyState />
+              <EmptyState colSpan={9} />
             ) : (
               records.map((rec) => (
                 <TableRow
@@ -181,6 +365,15 @@ export function RecordTable({
                   <TableCell className="text-right font-semibold min-w-[90px]">
                     {formatPrice(rec.price)}
                   </TableCell>
+                  <TableCell className="min-w-[160px] max-w-[200px]">
+                    {rec.comment ? (
+                      <p className="text-xs text-muted-foreground line-clamp-2">
+                        {rec.comment}
+                      </p>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
+                  </TableCell>
                   <TableCell className="text-center min-w-[100px]">
                     <div className="flex items-center justify-center gap-1">
                       <Button
@@ -214,6 +407,7 @@ export function RecordTable({
         </Table>
       </div>
 
+      {/* ── Delete confirmation ── */}
       <AlertDialog
         open={!!deleteTarget}
         onOpenChange={(o) => !o && setDeleteTarget(null)}

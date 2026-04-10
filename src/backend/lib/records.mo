@@ -29,6 +29,7 @@ module {
       rightEye = input.rightEye;
       spectacleType = input.spectacleType;
       price = input.price;
+      comment = input.comment;
       createdAt = now;
     }
   };

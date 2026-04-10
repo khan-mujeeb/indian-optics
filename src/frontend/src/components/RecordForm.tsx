@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import type { RecordInput, SpectacleRecord } from "@/types";
 import { SpectacleType } from "@/types";
 import { useEffect } from "react";
@@ -36,6 +37,7 @@ type FormValues = {
   rightEye: string;
   spectacleType: string;
   price: string;
+  comment: string;
 };
 
 const SPECTACLE_TYPES = Object.values(SpectacleType);
@@ -67,6 +69,7 @@ export function RecordForm({
       rightEye: "",
       spectacleType: SpectacleType.Reading,
       price: "",
+      comment: "",
     },
   });
 
@@ -83,6 +86,7 @@ export function RecordForm({
           rightEye: initialData.rightEye,
           spectacleType: initialData.spectacleType,
           price: String(initialData.price),
+          comment: initialData.comment ?? "",
         });
       } else {
         reset({
@@ -93,6 +97,7 @@ export function RecordForm({
           rightEye: "",
           spectacleType: SpectacleType.Reading,
           price: "",
+          comment: "",
         });
       }
     }
@@ -107,6 +112,7 @@ export function RecordForm({
       rightEye: values.rightEye.trim(),
       spectacleType: values.spectacleType,
       price: Number.parseFloat(values.price) || 0,
+      comment: values.comment.trim() || undefined,
     });
   }
 
@@ -243,6 +249,19 @@ export function RecordForm({
             {errors.price && (
               <p className="text-xs text-destructive">{errors.price.message}</p>
             )}
+          </div>
+
+          {/* Comment */}
+          <div className="space-y-1.5">
+            <Label htmlFor="comment">Comment (Optional)</Label>
+            <Textarea
+              id="comment"
+              rows={3}
+              placeholder="Add any notes about this customer or order..."
+              className="resize-none"
+              {...register("comment")}
+              data-ocid="form-comment"
+            />
           </div>
 
           <DialogFooter className="gap-2 pt-2">

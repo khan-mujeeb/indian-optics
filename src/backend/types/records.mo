@@ -14,6 +14,7 @@ module {
     rightEye : Text;
     spectacleType : Text; // Reading | Distance | Progressive | Sunglasses
     price : Float;
+    comment : ?Text;
     createdAt : Timestamp;
   };
 
@@ -26,6 +27,7 @@ module {
     rightEye : Text;
     spectacleType : Text;
     price : Float;
+    comment : ?Text;
   };
 
   // Contact form submission

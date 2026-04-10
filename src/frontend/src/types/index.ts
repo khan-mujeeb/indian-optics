@@ -16,6 +16,7 @@ export interface SpectacleRecord {
   spectacleType: SpectacleType | string;
   price: number;
   createdAt: number;
+  comment?: string;
 }
 
 export interface RecordInput {
@@ -26,6 +27,7 @@ export interface RecordInput {
   rightEye: string;
   spectacleType: string;
   price: number;
+  comment?: string;
 }
 
 export interface ContactInput {

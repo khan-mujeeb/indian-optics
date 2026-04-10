@@ -53,6 +53,7 @@ mixin (
           rightEye = input.rightEye;
           spectacleType = input.spectacleType;
           price = input.price;
+          comment = input.comment;
         };
         records.add(id, updated);
         true

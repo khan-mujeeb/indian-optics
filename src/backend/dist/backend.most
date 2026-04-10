@@ -1,4 +1,4 @@
-// Version: 1.0.0
+// Version: 3.0.0
 type ContactSubmission__198769810 =
   {
     createdAt : Timestamp__655632124;
@@ -12,14 +12,34 @@ type Data__791452850<K, V> =
 type Internal__8484328<K, V> =
   {children : [var ?Node__46230540<K, V>]; data : Data__791452850<K, V>};
 type Leaf__809889148<K, V> = {data : Data__791452850<K, V>};
+type Map__158565046<K, V> = Map__297112838<K, V>;
+type Map__297112838<K, V> =
+  {var root : Node__46230540<K, V>; var size : Nat__490723111};
+type Map__605269027<K, V> = Map__158565046<K, V>;
 type Nat__490723111 = Nat__920180692;
 type Nat__920180692 = Nat;
 type Node__46230540<K, V> =
   {#internal : Internal__8484328<K, V>; #leaf : Leaf__809889148<K, V>};
+type OldContactSubmission__497036255 = ContactSubmission__198769810;
+type OldRecordId__325043469 = RecordId__634517021;
+type OldSpectacleRecord__444059339 =
+  {
+    createdAt : OldTimestamp__27916213;
+    date : Text;
+    id : OldRecordId__325043469;
+    leftEye : Text;
+    name : Text;
+    phone : Text;
+    price : Float;
+    rightEye : Text;
+    spectacleType : Text
+  };
+type OldTimestamp__27916213 = Timestamp__301639476;
 type RecordId__634517021 = Text;
 type RecordId__900877486 = RecordId__634517021;
 type SpectacleRecord__229539385 =
   {
+    comment : ?Text;
     createdAt : Timestamp__655632124;
     date : Text;
     id : RecordId__900877486;
@@ -32,7 +52,13 @@ type SpectacleRecord__229539385 =
   };
 type Timestamp__301639476 = Int;
 type Timestamp__655632124 = Timestamp__301639476;
-actor {
+actor ({
+  in contacts :
+    Map__605269027<OldRecordId__325043469, OldContactSubmission__497036255>;
+  stable var idCounter : Nat;
+  in records :
+    Map__605269027<OldRecordId__325043469, OldSpectacleRecord__444059339>
+}, {
   stable contacts :
     {
       var root :
@@ -46,4 +72,4 @@ actor {
         Node__46230540<RecordId__900877486, SpectacleRecord__229539385>;
       var size : Nat__490723111
     }
-};
+}) ;
