@@ -1,0 +1,23 @@
+{
+  "overview": "A full-stack optical shop management system for Indian Optics, featuring a modern professional landing page and a private admin dashboard for managing spectacle sale records with search, edit, delete, and sorting capabilities.",
+  "features": [
+    "Professional public landing page with hero, stats, features, reviews, and contact sections",
+    "Admin login via Internet Identity with protected dashboard routes",
+    "Add and manage spectacle sale records (name, phone, eye readings, type, price)",
+    "Real-time search by name or phone number",
+    "Edit records via modal, delete with confirmation",
+    "Sort records by date (latest first) or name",
+    "Fully responsive SaaS-style design with Tailwind CSS",
+    "Loading and empty states throughout the UI"
+  ],
+  "category": "productivity",
+  "tags": [
+    "optical",
+    "shop-management",
+    "records",
+    "dashboard",
+    "landing-page",
+    "healthcare"
+  ],
+  "last_updated": "2026-04-10T05:22:44.590Z"
+}

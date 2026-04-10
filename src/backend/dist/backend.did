@@ -1,0 +1,39 @@
+type Timestamp = int;
+type SpectacleRecord = 
+ record {
+   createdAt: Timestamp;
+   date: text;
+   id: RecordId;
+   leftEye: text;
+   name: text;
+   phone: text;
+   price: float64;
+   rightEye: text;
+   spectacleType: text;
+ };
+type RecordInput = 
+ record {
+   date: text;
+   leftEye: text;
+   name: text;
+   phone: text;
+   price: float64;
+   rightEye: text;
+   spectacleType: text;
+ };
+type RecordId = text;
+type ContactInput = 
+ record {
+   message: text;
+   name: text;
+   phone: text;
+ };
+service : {
+  addRecord: (input: RecordInput) -> (RecordId);
+  deleteRecord: (id: RecordId) -> (bool);
+  getRecord: (id: RecordId) -> (opt SpectacleRecord) query;
+  getRecords: () -> (vec SpectacleRecord) query;
+  searchRecords: (term: text) -> (vec SpectacleRecord) query;
+  submitContact: (input: ContactInput) -> (RecordId);
+  updateRecord: (id: RecordId, input: RecordInput) -> (bool);
+}
